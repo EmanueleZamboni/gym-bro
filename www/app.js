@@ -220,9 +220,10 @@ if (RT) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) consume(); });
 }
 function nativeDisarm() { if (RT) RT.cancel().catch(() => {}); }
-function saveLive() { state.live = S.open && S.ex ? { id: S.ex.id, phase: S.phase, endAt: S.endAt || 0 } : null; save(); }
+function saveLive() { state.live = S.open && S.ex ? { id: S.ex.id, phase: S.phase, endAt: S.endAt || 0, day: today() } : null; save(); }
 function restoreLive() {
   const l = state.live; if (!l) return false;
+  if (l.day && l.day !== today()) { state.live = null; save(); return false; }
   const e = state.exercises.find(x => x.id === l.id); if (!e || isDone(e)) { state.live = null; save(); return false; }
   const resume = l.phase === 'rest' && l.endAt > Date.now() ? { endAt: l.endAt } : null;
   openSession(e.id, resume);
@@ -322,6 +323,7 @@ function applySchede(doc) {
       let e = r.exercises.find(x => (code && upper(x.code) === code) || x.name.trim().toLowerCase() === String(ed.name).trim().toLowerCase());
       const want = { code, name: String(ed.name).trim(), reps: Math.max(1, Math.round(num(ed.reps, 10))), sets: Math.max(1, Math.round(num(ed.sets, 4))), kg: Math.max(0, num(ed.kg, 0)), rest: num(ed.rest, 0) > 0 ? Math.round(num(ed.rest, 0)) : null, notes: String(ed.notes || '').trim(), diagram: e && state.diagramsPush ? e.diagram : GymSprites.keys.includes(ed.diagram) && ed.diagram !== 'body' ? ed.diagram : diagramFor(ed.name, e ? e.diagram : 'body') };
       if (!e) { e = { id: uid(), doneSets: 0, ...want }; r.exercises.push(e); logAdd(e, 'add'); state.log[0].by = 'claude'; changes++; }
+      else if ((e.mt || 0) > (state.settings.lastSync || 0)) { /* changed on the phone, not pushed yet: the phone wins */ }
       else {
         for (const k of ['kg', 'reps', 'sets', 'rest']) if ((e[k] || 0) !== (want[k] || 0)) { logAdd({ ...e, ...want }, k, e[k] || 0, want[k] || 0); state.log[0].by = 'claude'; changes++; }
         if (e.name !== want.name || (e.notes || '') !== want.notes || e.code !== want.code || e.diagram !== want.diagram) changes++;
@@ -329,7 +331,7 @@ function applySchede(doc) {
       }
       seen.add(e.id);
     }
-    for (const e of r.exercises.slice()) if (!seen.has(e.id)) { logAdd(e, 'del'); state.log[0].by = 'claude'; r.exercises = r.exercises.filter(x => x !== e); changes++; }
+    for (const e of r.exercises.slice()) if (!seen.has(e.id) && !((e.mt || 0) > (state.settings.lastSync || 0))) { logAdd(e, 'del'); state.log[0].by = 'claude'; r.exercises = r.exercises.filter(x => x !== e); changes++; }
   }
   if (doc.active) { const r = state.routines.find(x => x.name === upper(doc.active) || x.prevName === upper(doc.active)); if (r && r.id !== state.routine) { state.routine = r.id; changes++; } }
   return changes;
@@ -458,7 +460,7 @@ function resetExerciseToday(e) {
   e.doneSets = 0; delete e.failed;
   const d = dayOf(Date.now());
   if (state.history[d]) { state.history[d] = state.history[d].filter(x => !sameEx(e, x)); if (!state.history[d].length) delete state.history[d]; }
-  state.log = state.log.filter(l => !((l.kind === 'clear' || l.kind === 'fail') && sameEx(e, l) && dayOf(l.t) === d));
+  state.log = state.log.filter(l => !((l.kind === 'clear' || l.kind === 'fail' || l.kind === 'partial') && sameEx(e, l) && dayOf(l.t) === d));
   save(); renderList();
 }
 function openExerciseMenu(id) {
@@ -564,8 +566,8 @@ function openForm(id) {
       kg: Math.max(0, parseFloat($('#fKg').value) || 0), rest: (parseInt($('#fRest').value) || 0) || null, notes: $('#fNotesI').value.trim(), diagram: diagramFor($('#fNameI').value, diagram) };
     if (id) {
       for (const k of ['kg', 'reps', 'sets', 'rest']) if ((e[k] || 0) !== (data[k] || 0)) logAdd({ ...e, ...data }, k, e[k] || 0, data[k] || 0);
-      Object.assign(e, data); if (e.doneSets > e.sets) e.doneSets = e.sets;
-    } else { const ne = { id: uid(), doneSets: 0, ...data }; state.exercises.push(ne); logAdd(ne, 'add'); }
+      Object.assign(e, data); e.mt = Date.now(); if (e.doneSets > e.sets) e.doneSets = e.sets;
+    } else { const ne = { id: uid(), doneSets: 0, ...data, mt: Date.now() }; state.exercises.push(ne); logAdd(ne, 'add'); }
     save(); closeDlg(); renderEdit(); syncSoon();
   });
   const del = $('#fDelete');
@@ -722,7 +724,7 @@ function finishWorkout() {
     historyAdd(state, ts, { ...e, sets: e.doneSets, plan: e.sets });
     logAdd(e, 'partial', null, { reps: e.reps, sets: e.doneSets, kg: e.kg, plan: e.sets });
   }
-  state.exercises.forEach(e => e.doneSets = 0);
+  state.exercises.forEach(e => { e.doneSets = 0; delete e.failed; });
   state.live = null; save(); renderList(); toast('✓ ' + t('savedToday')); syncSoon();
 }
 function newWorkout() {
@@ -965,7 +967,7 @@ function openWheel(kind) {
   $('#whCancel').addEventListener('click', closeDlg);
   $('#whSave').addEventListener('click', () => {
     const to = vals[Math.round(w.scrollTop / H)], from = e[kind];
-    if (to !== from) { logAdd(e, kind, from, to); e[kind] = to; save(); syncSoon(); }
+    if (to !== from) { logAdd(e, kind, from, to); e[kind] = to; e.mt = Date.now(); save(); syncSoon(); }
     closeDlg(); refreshStats();
   });
 }
@@ -988,14 +990,14 @@ function renderFeel() {
   const up = $('#fUp');
   if (up) up.addEventListener('click', () => {
     const from = e.kg, to = Math.round((e.kg + upStep(e)) * 100) / 100;
-    logAdd(e, 'kg', from, to); e.kg = to; save(); $('#stKg').textContent = e.kg;
+    logAdd(e, 'kg', from, to); e.kg = to; e.mt = Date.now(); save(); syncSoon(); $('#stKg').textContent = e.kg;
     toast('▲ ' + t('kgUpped').replace('{a}', from).replace('{b}', to));
     refreshStats();
   });
 }
 function finishExercise() {
   S.phase = 'done'; fight.classList.add('go'); renderBar(); nativePip(); state.live = null;
-  const all = state.exercises.every(isDone), e = S.ex;
+  const all = state.exercises.every(isDone), e = S.ex; delete e.failed;
   logAdd(e, 'clear', null, { reps: e.reps, sets: e.sets, kg: e.kg }); historyAdd(state, Date.now(), e); save(); syncSoon();
   stamp(all ? t('allClear') : t('stageClear'), all ? 'cyan' : '', 0);
   const vol = e.kg * e.reps * e.sets, sc = $('#score'); sc.innerHTML = `${t('volume')} <b>0</b> KG`; sc.classList.add('in');
