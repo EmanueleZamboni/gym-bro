@@ -71,22 +71,7 @@ const DEFAULT_ROUTINES = [
     { code: 'E02', name: 'Abduction Machine', reps: 10, sets: 4, kg: 50, rest: 60, diagram: 'adduct' },
     { code: '', name: 'Abduction machine outwards', reps: 10, sets: 4, kg: 40, rest: 60, diagram: 'abduct' },
     { code: '', name: 'Bicep machine', reps: 10, sets: 4, kg: 20, rest: 60, diagram: 'biccurl' },
-    { code: 'F10', name: 'Abdominal Machine', reps: 10, sets: 4, kg: 60, rest: 60, diagram: 'abs' }] },
-  { name: 'TUTTI GLI ESERCIZI', exercises: [
-    { code: 'A01', name: 'Vertical Chest Press', reps: 10, sets: 4, kg: 45, rest: 90, diagram: 'chestpress' },
-    { code: 'E04', name: 'Leg Extension Machine', reps: 10, sets: 4, kg: 45, rest: 60, diagram: 'legext' },
-    { code: 'B02', name: 'Lat Machine', reps: 10, sets: 4, kg: 45, rest: 90, diagram: 'latpull' },
-    { code: 'B01', name: 'Vogatore a tiraggio centrale', reps: 10, sets: 4, kg: 45, rest: 90, diagram: 'row' },
-    { code: 'F10', name: 'Abdominal Machine', reps: 10, sets: 4, kg: 60, rest: 60, diagram: 'abs' },
-    { code: 'E05', name: 'Leg Curl Machine', reps: 10, sets: 4, kg: 35, rest: 90, diagram: 'legcurl' },
-    { code: 'E01', name: 'Leg Press', reps: 10, sets: 4, kg: 85, rest: 90, diagram: 'legpress' },
-    { code: '', name: 'Bicep machine', reps: 10, sets: 4, kg: 20, rest: 60, diagram: 'biccurl' },
-    { code: 'E02', name: 'Abduction Machine', reps: 10, sets: 4, kg: 50, rest: 60, diagram: 'adduct' },
-    { code: '', name: 'Abduction machine outwards', reps: 10, sets: 4, kg: 40, rest: 60, diagram: 'abduct' },
-    { code: '', name: 'Butterfly reverse', reps: 10, sets: 4, kg: 30, rest: 60, diagram: 'revfly' },
-    { code: '', name: 'Face pull', reps: 12, sets: 3, kg: 15, rest: 60, diagram: 'facepull' },
-    { code: '', name: 'Tricep machine', reps: 12, sets: 4, kg: 25, rest: 60, diagram: 'tricep' },
-    { code: '', name: 'Alzate laterali machine', reps: 10, sets: 4, kg: 10, rest: 60, diagram: 'latraise' }] }
+    { code: 'F10', name: 'Abdominal Machine', reps: 10, sets: 4, kg: 60, rest: 60, diagram: 'abs' }] }
 ];
 const KEY = 'gymbro.v1';
 const uid = () => Math.random().toString(36).slice(2, 9);
