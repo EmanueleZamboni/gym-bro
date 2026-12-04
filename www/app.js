@@ -51,6 +51,43 @@ const DEFAULT_EXERCISES = [
   { code: 'E05', name: 'Leg Curl Machine', sets: 4, reps: 10, kg: 40, diagram: 'legcurl', notes: '' },
   { code: 'E01', name: 'Leg Press', sets: 4, reps: 10, kg: 85, diagram: 'legpress', notes: 'Appena alzato' }
 ];
+/* the routines a new user of the shareable APK starts with (gym80 machines, A/B rotation) */
+const DEFAULT_ROUTINES = [
+  { name: 'SCHEDA A', exercises: [
+    { code: 'E01', name: 'Leg Press', reps: 10, sets: 4, kg: 85, rest: 90, diagram: 'legpress' },
+    { code: 'A01', name: 'Vertical Chest Press', reps: 10, sets: 4, kg: 45, rest: 90, diagram: 'chestpress' },
+    { code: 'B02', name: 'Lat Machine', reps: 10, sets: 4, kg: 45, rest: 90, diagram: 'latpull' },
+    { code: 'E04', name: 'Leg Extension Machine', reps: 10, sets: 4, kg: 45, rest: 60, diagram: 'legext' },
+    { code: '', name: 'Alzate laterali machine', reps: 10, sets: 4, kg: 10, rest: 60, diagram: 'latraise' },
+    { code: '', name: 'Butterfly reverse', reps: 10, sets: 4, kg: 30, rest: 60, diagram: 'revfly' },
+    { code: '', name: 'Face pull', reps: 12, sets: 3, kg: 15, rest: 60, diagram: 'facepull' },
+    { code: '', name: 'Tricep machine', reps: 12, sets: 4, kg: 25, rest: 60, diagram: 'tricep' },
+    { code: 'F10', name: 'Abdominal Machine', reps: 10, sets: 4, kg: 60, rest: 60, diagram: 'abs' }] },
+  { name: 'SCHEDA B', exercises: [
+    { code: 'E05', name: 'Leg Curl Machine', reps: 10, sets: 4, kg: 35, rest: 90, diagram: 'legcurl' },
+    { code: 'B01', name: 'Vogatore a tiraggio centrale', reps: 10, sets: 4, kg: 45, rest: 90, diagram: 'row' },
+    { code: 'B02', name: 'Lat Machine', reps: 10, sets: 4, kg: 45, rest: 90, diagram: 'latpull' },
+    { code: '', name: 'Butterfly reverse', reps: 10, sets: 4, kg: 30, rest: 60, diagram: 'revfly' },
+    { code: 'E02', name: 'Abduction Machine', reps: 10, sets: 4, kg: 50, rest: 60, diagram: 'adduct' },
+    { code: '', name: 'Abduction machine outwards', reps: 10, sets: 4, kg: 40, rest: 60, diagram: 'abduct' },
+    { code: '', name: 'Bicep machine', reps: 10, sets: 4, kg: 20, rest: 60, diagram: 'biccurl' },
+    { code: 'F10', name: 'Abdominal Machine', reps: 10, sets: 4, kg: 60, rest: 60, diagram: 'abs' }] },
+  { name: 'TUTTI GLI ESERCIZI', exercises: [
+    { code: 'A01', name: 'Vertical Chest Press', reps: 10, sets: 4, kg: 45, rest: 90, diagram: 'chestpress' },
+    { code: 'E04', name: 'Leg Extension Machine', reps: 10, sets: 4, kg: 45, rest: 60, diagram: 'legext' },
+    { code: 'B02', name: 'Lat Machine', reps: 10, sets: 4, kg: 45, rest: 90, diagram: 'latpull' },
+    { code: 'B01', name: 'Vogatore a tiraggio centrale', reps: 10, sets: 4, kg: 45, rest: 90, diagram: 'row' },
+    { code: 'F10', name: 'Abdominal Machine', reps: 10, sets: 4, kg: 60, rest: 60, diagram: 'abs' },
+    { code: 'E05', name: 'Leg Curl Machine', reps: 10, sets: 4, kg: 35, rest: 90, diagram: 'legcurl' },
+    { code: 'E01', name: 'Leg Press', reps: 10, sets: 4, kg: 85, rest: 90, diagram: 'legpress' },
+    { code: '', name: 'Bicep machine', reps: 10, sets: 4, kg: 20, rest: 60, diagram: 'biccurl' },
+    { code: 'E02', name: 'Abduction Machine', reps: 10, sets: 4, kg: 50, rest: 60, diagram: 'adduct' },
+    { code: '', name: 'Abduction machine outwards', reps: 10, sets: 4, kg: 40, rest: 60, diagram: 'abduct' },
+    { code: '', name: 'Butterfly reverse', reps: 10, sets: 4, kg: 30, rest: 60, diagram: 'revfly' },
+    { code: '', name: 'Face pull', reps: 12, sets: 3, kg: 15, rest: 60, diagram: 'facepull' },
+    { code: '', name: 'Tricep machine', reps: 12, sets: 4, kg: 25, rest: 60, diagram: 'tricep' },
+    { code: '', name: 'Alzate laterali machine', reps: 10, sets: 4, kg: 10, rest: 60, diagram: 'latraise' }] }
+];
 const KEY = 'gymbro.v1';
 const uid = () => Math.random().toString(36).slice(2, 9);
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -72,6 +109,8 @@ function load() {
     if (!s.history) { s.history = {}; for (const l of [...s.log].reverse()) if (l.kind === 'clear' && l.to) historyAdd(s, l.t, { code: l.code, name: l.name, ...l.to }); }
     if (!s.settings.notifyV2) { s.settings.notify = true; s.settings.notifyV2 = true; }
     seedKnownDays(s); return redrawMachines(renameAllList(migrateRoutines(s))); } } catch (e) {}
+  if (SHARE) { const routines = DEFAULT_ROUTINES.map(r => ({ id: uid(), name: r.name, exercises: r.exercises.map(e => ({ id: uid(), doneSets: 0, notes: '', ...e })) }));
+    return migrateRoutines({ routines, routine: routines[0].id, log: [], history: {}, settings: { rest: 90, sound: true, vibrate: true, notify: true, notifyV2: true, wake: true, crt: true, lang: (navigator.language || 'en').startsWith('it') ? 'it' : 'en' }, day: today(), routinesV3: true, diagramsV2: true }); }
   return migrateRoutines(seedKnownDays({ log: [], history: {}, settings: { rest: 90, sound: true, vibrate: true, notify: true, notifyV2: true, wake: true, crt: true, lang: (navigator.language || 'en').startsWith('it') ? 'it' : 'en' }, exercises: freshExercises(), day: today() }));
 }
 /* the all-exercises list is not part of the A/B rotation */
