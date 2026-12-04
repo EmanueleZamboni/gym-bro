@@ -211,6 +211,15 @@
       athleteFront(p, { head: [16, 6], sh: 11, hip: 20, rear: true, L: arms.L, R: arms.R });
       if (f) { grip(p, 1, 12); grip(p, 29, 12); }
     }),
+    /* Face pull at the cable tower: rope at face height, pull to the face with the elbows high and wide */
+    facepull: [0, 1].map(f => p => {
+      post(p, 25, 1, 29); p.rect(20, 1, 7, 2, 'M'); p.rect(20, 1, 7, 1, 'm'); stack(p, 27, f ? 12 : 18); base(p, 2, 30, 30); p.dot(24, 8, 'W', 2);
+      const hand = f ? [17, 7] : [22, 9];
+      p.line(24, 8, hand[0] + 1, hand[1], 'n', 1);
+      athlete(p, { head: [12, 5], neck: [12, 9], hip: [12, 18], knee: [14, 24], ankle: [14, 29], shoulder: [12, 11], elbow: f ? [6, 9] : [17, 10], hand,
+        back: { knee: [10, 24], ankle: [8, 29] } });
+      p.rect(hand[0] - 1, hand[1] - 1, 2, 3, 'Y');
+    }),
     dumbbell: [
       p => { base(p, 4, 30, 24);
         athlete(p, { head: [14, 5], neck: [14, 9], hip: [14, 18], knee: [15, 24], ankle: [15, 29], shoulder: [14, 11], elbow: [17, 16], hand: [19, 20],
@@ -243,6 +252,7 @@
   /* best drawing for an exercise name (gym80 machine names, Italian or English) */
   function guess(name) {
     const n = String(name || '').toLowerCase();
+    if (/face ?pull|tirate al viso|alzate al viso/.test(n)) return 'facepull';
     if (/later|alzat|lateral raise/.test(n)) return 'latraise';
     if (/reverse|revers|rear delt|deltoid|post/.test(n)) return 'revfly';
     if (/abdu|abdut/.test(n) && /out|fuori|ester|apri/.test(n)) return 'abduct';

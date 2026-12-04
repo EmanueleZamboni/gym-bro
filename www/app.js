@@ -17,7 +17,7 @@ const icon = (k, color = 'currentColor') => `<svg class="icon" viewBox="0 0 8 8"
 /* =========================== i18n =========================== */
 const I18N = {
   en: { select: 'STAGE SELECT', clear: 'CLEAR', edit: 'EDIT', editTitle: 'EDIT EXERCISE', addTitle: 'NEW EXERCISE', settings: 'OPTIONS', sets: 'sets', reps: 'reps', set: 'SET',
-    done: 'DONE', rest: 'REST', resting: 'RESTING', ready: 'READY?', go: 'GO!!', hit: 'HIT!', last: 'LAST ONE!', stageClear: 'STAGE CLEAR', allClear: 'ALL CLEAR!', cantGo: "✕ CAN'T GO ON", failAsk: 'SET {n} · HOW MANY REPS DID YOU DO?', failStamp: 'STOP!', failLbl: 'STOPPED', failTag: '✕ SET {s} · {r} REPS', lastFail: 'LAST TIME: STOPPED AT SET {s} ({r} REPS)', failSaved: 'STOPPED · SAVED TO THE REGISTER', volume: 'VOLUME',
+    done: 'DONE', rest: 'REST', resting: 'RESTING', ready: 'READY?', go: 'GO!!', hit: 'HIT!', last: 'LAST ONE!', stageClear: 'STAGE CLEAR', allClear: 'ALL CLEAR!', cantGo: "✕ CAN'T GO ON", otherRoutine: 'OTHER ROUTINE', failAsk: 'SET {n} · HOW MANY REPS DID YOU DO?', failStamp: 'STOP!', failLbl: 'STOPPED', failTag: '✕ SET {s} · {r} REPS', lastFail: 'LAST TIME: STOPPED AT SET {s} ({r} REPS)', failSaved: 'STOPPED · SAVED TO THE REGISTER', volume: 'VOLUME',
     skip: 'SKIP', newWorkout: 'NEW WORKOUT', addExercise: 'ADD EXERCISE', save: 'SAVE', delete: 'DELETE', code: 'CODE', name: 'NAME', kg: 'WEIGHT (KG)',
     restOverride: 'REST FOR THIS EXERCISE', useDefault: 'default', notes: 'NOTES', sprite: 'SPRITE', restDefault: 'REST TIME',
     restDefaultSub: 'Countdown after every DONE', sound: 'SOUND', soundSub: 'Only HIT, the bell, 3-2-1 and GO. Short clips, so your music ducks instead of stopping.', vibration: 'RUMBLE',
@@ -28,7 +28,7 @@ const I18N = {
     hint: '▲▼ SELECT STAGE · TAP TO START', tapDone: 'TAP DONE AFTER EACH SET', notifTitle: 'Rest over', notifBody: 'GO! Next set', exit: 'EXIT', of: 'OF', on: 'ON', off: 'OFF',
     round: 'SET', clearedToday: 'CLEAR TODAY' },
   it: { select: 'SCEGLI ESERCIZIO', clear: 'FATTO', edit: 'MODIFICA', editTitle: 'MODIFICA ESERCIZIO', addTitle: 'NUOVO ESERCIZIO', settings: 'OPZIONI', sets: 'serie', reps: 'rip', set: 'SERIE',
-    done: 'FATTO', rest: 'RIPOSO', resting: 'RIPOSO', ready: 'PRONTO?', go: 'VIA!!', hit: 'BOOM!', last: "L'ULTIMA!", stageClear: 'ESERCIZIO OK', allClear: 'TUTTO FATTO!', cantGo: '✕ NON CE LA FACCIO', failAsk: 'SERIE {n} · QUANTE RIPETIZIONI HAI FATTO?', failStamp: 'STOP!', failLbl: 'CEDUTO', failTag: '✕ SERIE {s} · {r} RIP', lastFail: 'ULTIMA VOLTA: CEDUTO ALLA SERIE {s} ({r} RIP)', failSaved: 'CEDUTO · SALVATO NEL REGISTRO', volume: 'VOLUME',
+    done: 'FATTO', rest: 'RIPOSO', resting: 'RIPOSO', ready: 'PRONTO?', go: 'VIA!!', hit: 'BOOM!', last: "L'ULTIMA!", stageClear: 'ESERCIZIO OK', allClear: 'TUTTO FATTO!', cantGo: '✕ NON CE LA FACCIO', otherRoutine: 'ALTRA SCHEDA', failAsk: 'SERIE {n} · QUANTE RIPETIZIONI HAI FATTO?', failStamp: 'STOP!', failLbl: 'CEDUTO', failTag: '✕ SERIE {s} · {r} RIP', lastFail: 'ULTIMA VOLTA: CEDUTO ALLA SERIE {s} ({r} RIP)', failSaved: 'CEDUTO · SALVATO NEL REGISTRO', volume: 'VOLUME',
     skip: 'SALTA', newWorkout: 'NUOVO ALLENAMENTO', addExercise: 'AGGIUNGI ESERCIZIO', save: 'SALVA', delete: 'ELIMINA', code: 'CODICE', name: 'NOME', kg: 'PESO (KG)',
     restOverride: 'RIPOSO PER QUESTO ESERCIZIO', useDefault: 'predefinito', notes: 'NOTE', sprite: 'SPRITE', restDefault: 'TEMPO DI RIPOSO',
     restDefaultSub: 'Conto alla rovescia dopo ogni FATTO', sound: 'SUONO', soundSub: 'Solo FATTO, campana, 3-2-1 e VIA. Clip brevi: la musica si abbassa invece di fermarsi.', vibration: 'VIBRAZIONE',
@@ -53,8 +53,9 @@ const DEFAULT_EXERCISES = [
 ];
 const KEY = 'gymbro.v1';
 const uid = () => Math.random().toString(36).slice(2, 9);
-const today = () => new Date().toISOString().slice(0, 10);
-const freshExercises = () => DEFAULT_EXERCISES.map(e => ({ id: uid(), rest: null, doneSets: 0, ...e }));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const SHARE = !!window.GYMBRO_SHARE;
+const freshExercises = () => DEFAULT_EXERCISES.map(e => ({ id: uid(), rest: null, doneSets: 0, ...e, ...(SHARE ? { notes: '' } : {}) }));
 let state = load();
 /* routines: several named exercise lists; state.exercises always points at the active one */
 function migrateRoutines(st) {
@@ -70,8 +71,27 @@ function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && (s.routines || s.exercises)) { s.settings = { crt: true, ...s.settings }; s.log = s.log || [];
     if (!s.history) { s.history = {}; for (const l of [...s.log].reverse()) if (l.kind === 'clear' && l.to) historyAdd(s, l.t, { code: l.code, name: l.name, ...l.to }); }
     if (!s.settings.notifyV2) { s.settings.notify = true; s.settings.notifyV2 = true; }
-    seedKnownDays(s); return redrawMachines(migrateRoutines(s)); } } catch (e) {}
+    seedKnownDays(s); return redrawMachines(renameAllList(migrateRoutines(s))); } } catch (e) {}
   return migrateRoutines(seedKnownDays({ log: [], history: {}, settings: { rest: 90, sound: true, vibrate: true, notify: true, notifyV2: true, wake: true, crt: true, lang: (navigator.language || 'en').startsWith('it') ? 'it' : 'en' }, exercises: freshExercises(), day: today() }));
+}
+/* the all-exercises list is not part of the A/B rotation */
+const isAllList = r => /^(TUTT|ALL\b)/.test(r.name);
+/* "ROUTINE A" next to "SCHEDA A" was confusing: it is the list of every exercise */
+function renameAllList(st) {
+  if (st.routinesV3) return st;
+  const ra = st.routines.find(r => r.name === 'ROUTINE A');
+  if (ra && st.routines.some(r => /^SCHEDA/.test(r.name))) { ra.prevName = ra.name; ra.name = 'TUTTI GLI ESERCIZI'; }
+  st.routinesV3 = true; return st;
+}
+/* the routine for today: the next one in the rotation after the last workout */
+function suggestRoutine() {
+  const cycle = state.routines.filter(r => !isAllList(r));
+  if (cycle.length < 2) return null;
+  const td = today(), days = Object.keys(state.history).filter(d => d < td && state.history[d].length).sort().reverse();
+  if (!days.length) return null;
+  const list = state.history[days[0]], score = r => list.filter(x => x.routine ? x.routine === r.name : r.exercises.some(e => sameEx(e, x))).length;
+  let last = null, best = 0; for (const r of cycle) { const sc = score(r); if (sc > best) { best = sc; last = r; } }
+  return last ? cycle[(cycle.indexOf(last) + 1) % cycle.length] : null;
 }
 /* gym80 drawings (v28): give every exercise the drawing that matches its machine name, once */
 function redrawMachines(st) {
@@ -79,15 +99,21 @@ function redrawMachines(st) {
   for (const r of st.routines) for (const e of r.exercises) { const g = GymSprites.guess(e.name); if (g) e.diagram = g; }
   st.diagramsV2 = true; st.diagramsPush = true; return st;
 }
+function guessGeneric() { if (!window.GymSprites || !GymSprites.guess) return; for (const r of state.routines) for (const e of r.exercises) if (!e.diagram || e.diagram === 'body') { const g = GymSprites.guess(e.name); if (g) e.diagram = g; } }
 const diagramFor = (name, d) => (!d || d === 'body' || !GymSprites.keys.includes(d)) ? (GymSprites.guess(name) || d || 'body') : d;
 /* the owner's first three gym days, entered by hand before the history existed */
 function seedKnownDays(st) {
-  if (st.seeded0919) return st;
+  if (st.seeded0919 || SHARE) return st;
   for (const d of ['2026-09-15', '2026-09-17', '2026-09-19']) if (!st.history[d]) st.history[d] = [];
   st.seeded0919 = true; return st;
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
-function dayCheck() { if (state.day !== today()) { state.routines.forEach(r => r.exercises.forEach(e => { e.doneSets = 0; delete e.failed; })); state.day = today(); save(); } }
+function dayCheck() {
+  if (state.day === today()) return;
+  state.routines.forEach(r => r.exercises.forEach(e => { e.doneSets = 0; delete e.failed; })); state.day = today();
+  if (!(state.history[today()] || []).length) { const s = suggestRoutine(); if (s) state.routine = s.id; }
+  save();
+}
 const restOf = e => (e.rest && e.rest > 0) ? e.rest : state.settings.rest;
 const isDone = e => e.doneSets >= e.sets;
 const dayOf = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -95,6 +121,7 @@ function historyAdd(st, ts, ex) {
   const day = dayOf(ts), list = (st.history[day] = st.history[day] || []);
   const i = list.findIndex(x => x.code === ex.code && x.name === ex.name);
   const entry = { t: ts, code: ex.code, name: ex.name, reps: ex.reps, sets: ex.sets, kg: ex.kg };
+  const rt = st.routines && (st.routines.find(r => r.id === st.routine) || st.routines[0]); if (rt) entry.routine = rt.name;
   if (ex.plan && ex.plan !== ex.sets) entry.plan = ex.plan;
   if (ex.feel) entry.feel = ex.feel;
   if (ex.fail) entry.fail = ex.fail;
@@ -204,7 +231,7 @@ function restoreLive() {
 
 /* in-app updater (APK): check GitHub releases, download, hand to the system installer */
 const UP = NATIVE ? window.Capacitor.registerPlugin('Updater') : null;
-const RELEASES = 'https://api.github.com/repos/EmanueleZamboni/gym-bro/releases/latest';
+const RELEASES = `https://api.github.com/repos/EmanueleZamboni/gym-bro/releases/${SHARE ? 'tags/share' : 'latest'}`;
 let upd = null, updChecked = 0, updBusy = false;
 async function checkUpdate(manual) {
   if (!UP) return;
@@ -214,8 +241,8 @@ async function checkUpdate(manual) {
     const v = await UP.getVersion();
     const r = await fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
     const j = await r.json();
-    const n = parseInt(String(j.tag_name || '').replace(/^v/, ''), 10);
-    const asset = (j.assets || []).find(a => /\.apk$/.test(a.name));
+    const n = parseInt((String(SHARE ? j.name : j.tag_name).match(/\d+/) || [])[0], 10);
+    const asset = (j.assets || []).find(a => a.name === (SHARE ? 'gym-bro-share.apk' : 'gym-bro.apk'));
     if (n > (v.versionCode || 0) && asset) { upd = { n, url: asset.browser_download_url }; renderUpdate(); }
     else if (manual) toast(t('upToDate'));
   } catch (e) { if (manual) toast(t('updFail')); }
@@ -286,7 +313,7 @@ function applySchede(doc) {
   const upper = v => String(v || '').trim().toUpperCase();
   for (const rd of doc.routines) {
     if (!rd || !rd.name) continue;
-    let r = state.routines.find(x => x.name === upper(rd.name));
+    let r = state.routines.find(x => x.name === upper(rd.name)) || state.routines.find(x => x.prevName === upper(rd.name));
     if (!r) { r = { id: uid(), name: upper(rd.name), exercises: [] }; state.routines.push(r); changes++; }
     const seen = new Set();
     for (const ed of (rd.exercises || [])) {
@@ -304,7 +331,7 @@ function applySchede(doc) {
     }
     for (const e of r.exercises.slice()) if (!seen.has(e.id)) { logAdd(e, 'del'); state.log[0].by = 'claude'; r.exercises = r.exercises.filter(x => x !== e); changes++; }
   }
-  if (doc.active) { const r = state.routines.find(x => x.name === upper(doc.active)); if (r && r.id !== state.routine) { state.routine = r.id; changes++; } }
+  if (doc.active) { const r = state.routines.find(x => x.name === upper(doc.active) || x.prevName === upper(doc.active)); if (r && r.id !== state.routine) { state.routine = r.id; changes++; } }
   return changes;
 }
 async function segreq(path, method, body) {
@@ -387,7 +414,7 @@ function renderList() {
   const el = $('#list'), ex = state.exercises, doneCount = ex.filter(isDone).length;
   const multi = state.routines.length > 1, anyProgress = ex.some(e => e.doneSets > 0);
   const savedToday = !anyProgress && (state.history[dayOf(Date.now())] || []).length > 0;
-  $('#subtitle').innerHTML = `${multi ? `<span class="rname">${esc(activeRoutine().name)}</span><br>` : ''}${savedToday ? `<span class="saved">✓ ${t('savedToday')}</span>` : `<b>${doneCount}/${ex.length}</b> ${t('clearedToday')}`}`;
+  $('#subtitle').innerHTML = `${multi ? `<span class="rname">${esc(activeRoutine().name)}</span> <span class="chg">${t('otherRoutine')} ›</span><br>` : ''}${savedToday ? `<span class="saved">✓ ${t('savedToday')}</span>` : `<b>${doneCount}/${ex.length}</b> ${t('clearedToday')}`}`;
   $('#subtitle').classList.toggle('tap', multi);
   if (!ex.length) { el.innerHTML = `<div class="empty">${t('empty')}</div>${multi ? `<div class="center"><button class="btn cyan" id="btnNewWorkout">${t('newWorkout')}</button></div>` : ''}`; const b = $('#btnNewWorkout'); if (b) b.addEventListener('click', newWorkout); return; }
   el.innerHTML = `<div class="stages">${ex.map((e, i) => { const dl = deltaFor(e), lf = lastFeel(e), ez = feelStreak(e, 'easy'); return `
@@ -705,7 +732,8 @@ function newWorkout() {
 function openRoutinePicker(forNew) {
   const rows = state.routines.map(r => `<div class="rrow ${r.id === state.routine ? 'on' : ''}">
       <button class="rpick" data-id="${r.id}"><b>${esc(r.name)}</b><span>${r.exercises.length} ${t('exercisesN')}${r.id === state.routine ? ' · ' + t('current') : ''}</span></button>
-      <button class="btn grey sq" data-ren="${r.id}">${icon('pen')}</button>
+      <button class="btn grey sq" data-edr="${r.id}" aria-label="edit">${icon('log')}</button>
+      <button class="btn grey sq" data-ren="${r.id}" aria-label="rename">${icon('pen')}</button>
       ${state.routines.length > 1 ? `<button class="btn grey sq" data-delr="${r.id}">${icon('x')}</button>` : ''}</div>`).join('');
   openDlg(forNew ? t('newWorkoutPick') : t('routines'), `<div class="rlist">${rows}</div>`, `<button class="btn cyan" id="addRoutine">${icon('plus')} ${t('addRoutine')}</button>`);
   const body = $('#dlgBody');
@@ -716,8 +744,9 @@ function openRoutinePicker(forNew) {
   }));
   body.querySelectorAll('[data-ren]').forEach(b => b.addEventListener('click', () => {
     const r = state.routines.find(x => x.id === b.dataset.ren); const n = prompt(t('routineName'), r.name);
-    if (n && n.trim()) { r.name = n.trim().toUpperCase(); save(); syncSoon(); openRoutinePicker(forNew); if (mode === 'edit') renderEdit(); else renderList(); }
+    if (n && n.trim() && n.trim().toUpperCase() !== r.name) { r.prevName = r.name; r.name = n.trim().toUpperCase(); save(); syncSoon(); openRoutinePicker(forNew); if (mode === 'edit') renderEdit(); else renderList(); }
   }));
+  body.querySelectorAll('[data-edr]').forEach(b => b.addEventListener('click', () => { state.routine = b.dataset.edr; save(); closeDlg(); setMode('edit'); }));
   body.querySelectorAll('[data-delr]').forEach(b => b.addEventListener('click', () => {
     if (!confirm(t('deleteRoutine'))) return;
     state.routines = state.routines.filter(x => x.id !== b.dataset.delr); syncSoon();
@@ -1023,6 +1052,7 @@ clockTick(); setInterval(clockTick, 5000);
 /* =========================== boot =========================== */
 document.documentElement.lang = state.settings.lang;
 document.body.classList.toggle('crt', !!state.settings.crt);
+guessGeneric();
 setMode('list');
 if (SYNC) { setTimeout(() => syncNow(false), 2500); document.addEventListener('visibilitychange', () => { if (!document.hidden && (!state.settings.lastSync || Date.now() - state.settings.lastSync > 30 * 60e3)) syncSoon(); }); }
 if (UP) { setTimeout(() => checkUpdate(false), 2500); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); }); }

@@ -84,3 +84,26 @@ jobs:
           body: |
             **Install on Android:** download `gym-bro.apk` below, open it, allow installing from this source if asked.
             Updates install over the previous version, your exercises and log are kept.
+
+      # A second APK to give to other people: no Segretario sync key, no owner data,
+      # and it updates itself only from the "share" release (never from the owner's).
+      - name: Build shareable APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          printf 'window.GYMBRO_SYNC = null;\nwindow.GYMBRO_SHARE = true;\n' > www/config.js
+          npx cap sync android
+          cd android
+          ./gradlew assembleRelease --no-daemon -PversionCode=${{ github.run_number }}
+          cp app/build/outputs/apk/release/gym-bro.apk app/build/outputs/apk/release/gym-bro-share.apk
+
+      - name: Publish shareable APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: share
+          name: Gym Bro ${{ github.run_number }} (share)
+          make_latest: false
+          files: android/app/build/outputs/apk/release/gym-bro-share.apk
+          body: |
+            **Gym Bro to give to friends:** download `gym-bro-share.apk`, open it on Android, allow installing from this source if asked.
+            It starts empty (no personal data, no sync) and updates itself from this page.
