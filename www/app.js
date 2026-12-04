@@ -108,7 +108,7 @@ function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && (s.routines || s.exercises)) { s.settings = { crt: true, ...s.settings }; s.log = s.log || [];
     if (!s.history) { s.history = {}; for (const l of [...s.log].reverse()) if (l.kind === 'clear' && l.to) historyAdd(s, l.t, { code: l.code, name: l.name, ...l.to }); }
     if (!s.settings.notifyV2) { s.settings.notify = true; s.settings.notifyV2 = true; }
-    seedKnownDays(s); return redrawMachines(renameAllList(migrateRoutines(s))); } } catch (e) {}
+    seedKnownDays(s); return redrawMachines(renameAllList(migrateRoutines(s))); } } catch (e) { try { const raw = localStorage.getItem(KEY); if (raw) localStorage.setItem(KEY + '.broken.' + Date.now(), raw); } catch (x) {} }
   if (SHARE) { const routines = DEFAULT_ROUTINES.map(r => ({ id: uid(), name: r.name, exercises: r.exercises.map(e => ({ id: uid(), doneSets: 0, notes: '', ...e })) }));
     return migrateRoutines({ routines, routine: routines[0].id, log: [], history: {}, settings: { rest: 90, sound: true, vibrate: true, notify: true, notifyV2: true, wake: true, crt: true, lang: (navigator.language || 'en').startsWith('it') ? 'it' : 'en' }, day: today(), routinesV3: true, diagramsV2: true }); }
   return migrateRoutines(seedKnownDays({ log: [], history: {}, settings: { rest: 90, sound: true, vibrate: true, notify: true, notifyV2: true, wake: true, crt: true, lang: (navigator.language || 'en').startsWith('it') ? 'it' : 'en' }, exercises: freshExercises(), day: today() }));
@@ -155,7 +155,7 @@ function dayCheck() {
 }
 const restOf = e => (e.rest && e.rest > 0) ? e.rest : state.settings.rest;
 const isDone = e => e.doneSets >= e.sets;
-const dayOf = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function dayOf(ts) { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function historyAdd(st, ts, ex) {
   const day = dayOf(ts), list = (st.history[day] = st.history[day] || []);
   const i = list.findIndex(x => x.code === ex.code && x.name === ex.name);
@@ -164,6 +164,7 @@ function historyAdd(st, ts, ex) {
   if (ex.plan && ex.plan !== ex.sets) entry.plan = ex.plan;
   if (ex.feel) entry.feel = ex.feel;
   if (ex.fail) entry.fail = ex.fail;
+  if (i >= 0 && !list[i].plan && !list[i].fail && (entry.plan || entry.fail)) return;
   if (i >= 0) list[i] = entry; else list.push(entry);
 }
 const failedToday = e => !!(e.failed && e.failed.day === dayOf(Date.now()));
@@ -343,7 +344,7 @@ function buildRegister() {
 }
 /* the routines as chats see and edit them (document "schede" of project Gym Bro) */
 function buildSchede() {
-  return { routines: state.routines.map(r => ({ name: r.name, exercises: r.exercises.map(e => ({ code: e.code || '', name: e.name, reps: e.reps, sets: e.sets, kg: e.kg, rest: e.rest || null, notes: e.notes || '', diagram: e.diagram || 'body' })) })), active: activeRoutine().name };
+  return { routines: state.routines.map(r => ({ id: r.id, name: r.name, exercises: r.exercises.map(e => ({ code: e.code || '', name: e.name, reps: e.reps, sets: e.sets, kg: e.kg, rest: e.rest || null, notes: e.notes || '', diagram: e.diagram || 'body' })) })), active: activeRoutine().name };
 }
 const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
 /* apply a "schede" document edited by a chat; every change is logged as from Claude */
@@ -353,14 +354,16 @@ function applySchede(doc) {
   const upper = v => String(v || '').trim().toUpperCase();
   for (const rd of doc.routines) {
     if (!rd || !rd.name) continue;
-    let r = state.routines.find(x => x.name === upper(rd.name)) || state.routines.find(x => x.prevName === upper(rd.name));
+    let r = (rd.id && state.routines.find(x => x.id === rd.id)) || state.routines.find(x => x.name === upper(rd.name)) || state.routines.find(x => x.prevName === upper(rd.name));
+    if (r && rd.id === r.id && r.name !== upper(rd.name) && r.prevName !== upper(rd.name) && !((r.mt || 0) > (state.settings.lastSync || 0))) { r.prevName = r.name; r.name = upper(rd.name); changes++; }
     if (!r) { r = { id: uid(), name: upper(rd.name), exercises: [] }; state.routines.push(r); changes++; }
     const seen = new Set();
     for (const ed of (rd.exercises || [])) {
       if (!ed || !ed.name) continue;
       const code = upper(ed.code);
       let e = r.exercises.find(x => (code && upper(x.code) === code) || x.name.trim().toLowerCase() === String(ed.name).trim().toLowerCase());
-      const want = { code, name: String(ed.name).trim(), reps: Math.max(1, Math.round(num(ed.reps, 10))), sets: Math.max(1, Math.round(num(ed.sets, 4))), kg: Math.max(0, num(ed.kg, 0)), rest: num(ed.rest, 0) > 0 ? Math.round(num(ed.rest, 0)) : null, notes: String(ed.notes || '').trim(), diagram: e && state.diagramsPush ? e.diagram : GymSprites.keys.includes(ed.diagram) && ed.diagram !== 'body' ? ed.diagram : diagramFor(ed.name, e ? e.diagram : 'body') };
+      const want = { code, name: String(ed.name).trim(), reps: Math.max(1, Math.round(num(ed.reps, e ? e.reps : 10))), sets: Math.max(1, Math.round(num(ed.sets, e ? e.sets : 4))), kg: Math.max(0, num(ed.kg, e ? e.kg : 0)), rest: 'rest' in ed ? (num(ed.rest, 0) > 0 ? Math.round(num(ed.rest, 0)) : null) : (e ? e.rest : null), notes: 'notes' in ed ? String(ed.notes || '').trim() : (e ? e.notes || '' : ''), diagram: e && state.diagramsPush ? e.diagram : GymSprites.keys.includes(ed.diagram) && ed.diagram !== 'body' ? ed.diagram : diagramFor(ed.name, e ? e.diagram : 'body') };
+      if (!e && (state.tomb || []).some(tb => tb.r === r.id && tb.t > (state.settings.lastSync || 0) && (code ? tb.code.toUpperCase() === code : tb.name.toLowerCase() === want.name.toLowerCase()))) continue;
       if (!e) { e = { id: uid(), doneSets: 0, ...want }; r.exercises.push(e); logAdd(e, 'add'); state.log[0].by = 'claude'; changes++; }
       else if ((e.mt || 0) > (state.settings.lastSync || 0)) { /* changed on the phone, not pushed yet: the phone wins */ }
       else {
@@ -406,7 +409,7 @@ async function syncNow(manual) {
     // 2. push: register, full data, and our current routines
     const res = await segreq('/gymbro/push', 'POST', { updatedAt: now, registro: buildRegister(), data, schede: buildSchede() });
     if (res && res.version) state.settings.schedeVersion = res.version;
-    delete state.diagramsPush;
+    delete state.diagramsPush; state.tomb = [];
     state.settings.lastSync = now; state.settings.syncErr = null; save(); if (manual) toast('✓ ' + t('syncOk'));
     renderSyncStatus();
   } catch (e) { state.settings.syncErr = `${new Date().toLocaleString()} · ${e.message}`; save(); renderSyncStatus(); if (manual) toast(`${t('syncFail')} · ${e.message}`); }
@@ -610,7 +613,7 @@ function openForm(id) {
     save(); closeDlg(); renderEdit(); syncSoon();
   });
   const del = $('#fDelete');
-  if (del) del.addEventListener('click', () => { if (confirm(t('deleteConfirm'))) { logAdd(e, 'del'); state.exercises = state.exercises.filter(x => x.id !== id); save(); closeDlg(); renderEdit(); syncSoon(); } });
+  if (del) del.addEventListener('click', () => { if (confirm(t('deleteConfirm'))) { logAdd(e, 'del'); (state.tomb = state.tomb || []).push({ r: state.routine, code: e.code || '', name: e.name, t: Date.now() }); state.exercises = state.exercises.filter(x => x.id !== id); save(); closeDlg(); renderEdit(); syncSoon(); } });
 }
 
 let deferredInstall = null;
@@ -659,7 +662,7 @@ function openSettings() {
     $('#sNotifTest').addEventListener('click', () => { RT.test({ title: 'GYM BRO · ' + t('test'), body: t('notifOk') }).catch(() => {}); setTimeout(refresh, 1500); });
     $('#sNotifSet').addEventListener('click', () => RT.openNotificationSettings().catch(() => {}));
     $('#sNotifBat').addEventListener('click', () => RT.openBatterySettings().catch(() => {}));
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); }, { once: false });
+    settingsRefresh = refresh;
   }
   if (UP) { UP.getVersion().then(v => { const el = $('#sVer'); if (el) el.textContent = `v${v.versionCode} · ${v.versionName}`; }).catch(() => {}); $('#sCheck').addEventListener('click', () => checkUpdate(true)); }
   const inst = $('#sInstall');
@@ -755,19 +758,22 @@ function openLog(tab) {
   });
   const c = $('#logClear'); if (c) c.addEventListener('click', () => { if (confirm(t('logClearConfirm'))) { state.log = []; save(); openLog(); } });
 }
-function finishWorkout() {
-  if (!confirm(t('finishConfirm'))) return;
-  const ts = Date.now(), d = dayOf(ts);
-  state.history[d] = state.history[d] || [];
-  for (const e of state.exercises) if (e.doneSets > 0 && !isDone(e)) {
+/* save partly done exercises to the record, then reset the ticks */
+function closeDay(list) {
+  const ts = Date.now();
+  for (const e of list) if (e.doneSets > 0 && !isDone(e)) {
     historyAdd(state, ts, { ...e, sets: e.doneSets, plan: e.sets });
     logAdd(e, 'partial', null, { reps: e.reps, sets: e.doneSets, kg: e.kg, plan: e.sets });
   }
-  state.exercises.forEach(e => { e.doneSets = 0; delete e.failed; });
+  list.forEach(e => { e.doneSets = 0; delete e.failed; });
+}
+function finishWorkout() {
+  if (!confirm(t('finishConfirm'))) return;
+  closeDay(state.exercises);
   state.live = null; save(); renderList(); toast('✓ ' + t('savedToday')); syncSoon();
 }
 function newWorkout() {
-  if (state.routines.length < 2) { if (!confirm(t('newWorkoutConfirm'))) return; state.exercises.forEach(e => e.doneSets = 0); save(); renderList(); return; }
+  if (state.routines.length < 2) { if (!confirm(t('newWorkoutConfirm'))) return; closeDay(state.exercises); save(); renderList(); syncSoon(); return; }
   openRoutinePicker(true);
 }
 function openRoutinePicker(forNew) {
@@ -780,12 +786,12 @@ function openRoutinePicker(forNew) {
   const body = $('#dlgBody');
   body.querySelectorAll('.rpick').forEach(b => b.addEventListener('click', () => {
     const r = state.routines.find(x => x.id === b.dataset.id); if (!r) return;
-    if (forNew) { if (r.exercises.some(e => e.doneSets > 0) && !confirm(t('newWorkoutConfirm'))) return; r.exercises.forEach(e => e.doneSets = 0); }
+    if (forNew) { if (r.exercises.some(e => e.doneSets > 0) && !confirm(t('newWorkoutConfirm'))) return; closeDay(r.exercises); syncSoon(); }
     state.routine = r.id; save(); closeDlg(); setMode('list');
   }));
   body.querySelectorAll('[data-ren]').forEach(b => b.addEventListener('click', () => {
     const r = state.routines.find(x => x.id === b.dataset.ren); const n = prompt(t('routineName'), r.name);
-    if (n && n.trim() && n.trim().toUpperCase() !== r.name) { r.prevName = r.name; r.name = n.trim().toUpperCase(); save(); syncSoon(); openRoutinePicker(forNew); if (mode === 'edit') renderEdit(); else renderList(); }
+    if (n && n.trim() && n.trim().toUpperCase() !== r.name) { r.prevName = r.name; r.name = n.trim().toUpperCase(); r.mt = Date.now(); save(); syncSoon(); openRoutinePicker(forNew); if (mode === 'edit') renderEdit(); else renderList(); }
   }));
   body.querySelectorAll('[data-edr]').forEach(b => b.addEventListener('click', () => { state.routine = b.dataset.edr; save(); closeDlg(); setMode('edit'); }));
   body.querySelectorAll('[data-delr]').forEach(b => b.addEventListener('click', () => {
@@ -827,8 +833,10 @@ $('#btnLog').addEventListener('click', () => openLog('workouts'));
 const S = { ex: null, open: false, phase: 'idle', endAt: 0, dur: 0, raf: 0, timeout: 0, interval: 0, lastShown: -1, wake: null, anim: 0, goT: 0 };
 const fight = $('#fight');
 function openSession(id, resume) {
-  const e = state.exercises.find(x => x.id === id); if (!e) return;
+  const e = state.exercises.find(x => x.id === id); if (!e || S.open || S.opening) return;
+  clearTimeout(S.closeT); S.opening = true;
   wipe(() => {
+    S.opening = false;
     S.ex = e; S.open = true; S.phase = isDone(e) ? 'cleared' : 'set';
     $('#fCode').textContent = e.code || t('exercise'); $('#fName').textContent = e.name;
     $('#stReps').textContent = e.reps; $('#stRepsL').textContent = t('reps'); $('#stKg').textContent = e.kg;
@@ -850,7 +858,7 @@ function openSession(id, resume) {
   });
 }
 function closeSessionNow() {
-  S.open = false; S.phase = 'idle'; stopTimer(); stopAnim(); closeNotifications(); nativeDisarm(); nativePip(); state.live = null;
+  clearTimeout(S.closeT); S.open = false; S.phase = 'idle'; stopTimer(); stopAnim(); closeNotifications(); nativeDisarm(); nativePip(); state.live = null;
   fight.classList.add('hidden'); fight.classList.remove('resting', 'go'); fight.setAttribute('aria-hidden', 'true'); $('#btnDone').classList.remove('hidden');
   releaseWake(); save(); renderList();
 }
@@ -873,6 +881,7 @@ function renderBar(flashIdx) {
 }
 function renderSub() {
   const el = $('#subctl');
+  if (S.phase !== 'done') $('#btnDone').classList.remove('hidden');
   if (S.phase === 'rest') {
     el.innerHTML = `<button class="btn grey" id="btnMinus">-15s</button><button class="btn grey" id="btnPlus">+15s</button><button class="btn red" id="btnSkip">${t('skip')}</button>`;
     $('#btnSkip').addEventListener('click', () => { if (S.phase === 'rest') { endRest(false); } });
@@ -907,7 +916,7 @@ function failExercise(reps) {
   sfx('hit'); buzz([60, 40, 60]); shake(); flash(false);
   stamp(t('failStamp'), 'red', 0);
   const sc = $('#score'); sc.innerHTML = `${t('volume')} <b>${volOf({ kg: e.kg, reps: e.reps, sets: done, fail })}</b> KG`; sc.classList.add('in');
-  setTimeout(() => wipe(() => { closeSessionNow(); toast('✕ ' + t('failSaved')); }), 1400);
+  S.closeT = setTimeout(() => { if (S.ex !== e || !S.open) return; wipe(() => { closeSession(); toast('✕ ' + t('failSaved')); }); }, 1400);
 }
 
 /* the satisfying press */
@@ -995,7 +1004,8 @@ function openWheel(kind) {
   const e = S.ex; if (!e || !S.open) return;
   const vals = kind === 'reps' ? Array.from({ length: 60 }, (_, i) => i + 1) : Array.from({ length: 161 }, (_, i) => Math.round(i * 2.5 * 100) / 100);
   const cur = e[kind], H = 56;
-  let idx = Math.max(0, vals.findIndex(v => v >= cur)); if (idx < 0) idx = 0;
+  if (!vals.includes(cur)) { vals.push(cur); vals.sort((a, b) => a - b); }
+  const idx = vals.indexOf(cur);
   openDlg(kind === 'reps' ? t('pickReps') : t('pickKg'), `<div class="wheelwrap"><div class="wheelhi"></div><div class="wheel" id="wheel">${vals.map(v => `<div class="wi">${v}</div>`).join('')}</div></div>`,
     `<button class="btn grey" id="whCancel">${t('cancel')}</button><button class="btn" id="whSave">${t('save')}</button>`);
   const w = $('#wheel'), items = w.querySelectorAll('.wi');
@@ -1043,7 +1053,7 @@ function finishExercise() {
   const t0 = performance.now(), D = 900;
   const roll = now => { const x = Math.min(1, (now - t0) / D); sc.querySelector('b').textContent = Math.round(vol * x); if (x < 1) requestAnimationFrame(roll); };
   requestAnimationFrame(roll);
-  const finish = () => wipe(() => { closeSessionNow(); if (all) setTimeout(() => toast('💪 ' + t('allClear')), 300); });
+  const finish = () => { if (S.ex !== e || !S.open) return; wipe(() => { closeSession(); if (all) setTimeout(() => toast('💪 ' + t('allClear')), 300); }); };
   // rating: EASY / NORMAL / HARD, then close
   $('#btnDone').classList.add('hidden');
   const el = $('#subctl');
@@ -1051,10 +1061,12 @@ function finishExercise() {
     <button class="btn feel-easy" data-feel="easy">${t('easy')}</button><button class="btn grey" data-feel="normal">${t('normal')}</button><button class="btn red" data-feel="hard">${t('hard')}</button></div></div>`;
   el.querySelectorAll('[data-feel]').forEach(b => b.addEventListener('click', () => {
     setFeel(e, b.dataset.feel); el.querySelectorAll('[data-feel]').forEach(x => x.disabled = true); b.classList.add('pressed');
-    setTimeout(finish, all ? 900 : 400);
+    clearTimeout(S.closeT); S.closeT = setTimeout(finish, all ? 900 : 400);
   }));
 }
 
+let settingsRefresh = null;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && settingsRefresh && $('#sNotifTest')) settingsRefresh(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (S.phase === 'rest') tick(); if (S.open) requestWake(); } });
 
 async function requestWake() {
