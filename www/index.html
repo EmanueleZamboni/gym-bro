@@ -362,6 +362,39 @@ body.crt #crt{opacity:1}
 @keyframes punch{0%{transform:translateY(-8px) scale(1.25)}100%{transform:translateY(-8px) scale(1)}}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
 @keyframes bump{0%{transform:translateX(0)}50%{transform:translateX(6px)}100%{transform:translateX(0)}}
+/* ---------- square / landscape screens (e.g. iKKO MindOne) ----------
+   On a tall phone .side is display:contents, so the layout is exactly the vertical one.
+   When the screen is close to square or wider than tall, the stacked controls ate all
+   the height and the arena (with the rest timer) shrank to nothing: switch the fight
+   screen to two columns, arena + timer on the left, set bar, stats and buttons on the right. */
+.side{display:contents}
+@media (min-aspect-ratio:3/4) and (max-height:820px){
+  .fight{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+    gap:8px 10px;padding:calc(var(--sat) + 8px) 10px calc(var(--sab) + 8px);max-width:960px}
+  .hud{grid-column:1 / -1;min-height:44px;grid-template-columns:44px 1fr;gap:10px}
+  .hud .btn.sq{width:44px;min-height:44px}
+  .arena{grid-column:1;grid-row:2;min-height:0}
+  .side{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding-bottom:4px}
+  .side::-webkit-scrollbar{display:none}
+  .setpill i{font-size:13px;padding:8px 0 6px}
+  .stats{gap:6px}
+  .stat{padding:7px 4px 6px}
+  .stat b{font-size:clamp(18px,5.5vmin,26px)}
+  .stat small{margin-top:5px;font-size:6px}
+  .notes{font-size:13px;max-height:34px;flex:none}
+  .controls{flex:none}
+  .btn.big{min-height:52px;font-size:clamp(12px,4.2vmin,18px);letter-spacing:1px}
+  .subctl,.subctl:empty{min-height:0;gap:4px}
+  .subctl .btn{min-height:38px;font-size:8px;margin:2px 2px 6px;padding:0 4px}
+  .subctl .btn.failbtn{min-height:34px;font-size:7px}
+  .feelbtns .btn{min-height:44px;font-size:9px}
+  .delta,.feel{flex:none}
+  .timer .num{font-size:clamp(40px,min(15vmin,13vw),84px)}
+  .timer .lbl{margin-top:12px}
+  .sprite{width:min(70%,62vmin - 60px,236px);min-width:96px;bottom:14%}
+  .stamp{font-size:clamp(18px,7vmin,30px)}
+  .stamp.small{font-size:12px}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -392,6 +425,7 @@ body.crt #crt{opacity:1}
       <div class="stamp" id="stamp"></div>
       <div class="score" id="score"></div>
     </div>
+    <div class="side">
     <div class="setpill" id="bar"></div>
     <div class="stats">
       <button class="stat hero" id="stRepsBox"><b id="stReps"></b><small id="stRepsL"></small></button>
@@ -402,6 +436,7 @@ body.crt #crt{opacity:1}
     <div class="notes" id="fNotes"></div>
     <div class="controls"><button class="btn big" id="btnDone">DONE</button></div>
     <div class="subctl" id="subctl"></div>
+    </div>
   </section>
 
   <div id="wipe"></div>
