@@ -369,32 +369,40 @@ body.crt #crt{opacity:1}
    screen to two columns, arena + timer on the left, set bar, stats and buttons on the right. */
 .side{display:contents}
 @media (min-aspect-ratio:3/4) and (max-height:820px){
-  /* one centred block: header, then arena and controls side by side with the same height */
-  .fight{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;align-content:center;
-    gap:10px 10px;padding:calc(var(--sat) + 8px) 12px calc(var(--sab) + 8px);max-width:760px}
-  .hud{grid-column:1 / -1;min-height:44px;grid-template-columns:44px 1fr;gap:10px}
-  .hud .btn.sq{width:44px;min-height:44px}
-  .arena{grid-column:1;grid-row:2;min-height:190px;max-height:calc(100vh - var(--sat) - var(--sab) - 80px)}
-  .side{grid-column:2;grid-row:2;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0;overflow:hidden}
-  .setpill i{font-size:13px;padding:8px 0 6px}
+  /* still one column, top-aligned, everything packed: set bar and stats share a row,
+     the rest buttons and CAN'T GO ON share a row, so the arena with the timer keeps its height */
+  .fight{gap:6px;padding:calc(var(--sat) + 4px) 10px calc(var(--sab) + 6px)}
+  .hud{min-height:36px;grid-template-columns:36px 1fr;gap:8px}
+  .hud .btn.sq{width:36px;min-height:36px}
+  .hud .btn.sq svg{width:18px;height:18px}
+  .hud .name{font-size:9px;line-height:1.4}
+  .hud .name small{font-size:7px;margin-bottom:2px}
+  .arena{min-height:96px}
+  .side{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:6px;align-items:stretch}
+  .side>*{grid-column:1 / -1}
+  .side>.setpill{grid-column:1;align-self:stretch}
+  .side>.stats{grid-column:2}
+  .setpill i{font-size:12px;padding:0;display:grid;place-items:center}
   .stats{gap:6px}
-  .stat{padding:7px 4px 6px}
-  .stat b{font-size:clamp(18px,5.5vmin,26px)}
-  .stat small{margin-top:5px;font-size:6px}
-  .notes{font-size:13px;max-height:34px;flex:none}
-  .controls{flex:none}
-  .btn.big{min-height:52px;font-size:clamp(12px,4.2vmin,18px);letter-spacing:1px}
-  .subctl,.subctl:empty{min-height:0;gap:4px}
-  .subctl .btn{min-height:38px;font-size:8px;margin:2px 2px 6px;padding:0 4px}
-  .subctl .btn.failbtn{min-height:34px;font-size:7px}
-  .feelbtns .btn{min-height:44px;font-size:9px}
-  .delta,.feel{flex:none}
-  .clock{font-size:7px;padding:5px 5px 4px;right:6px;top:6px;border-width:2px}
+  .stat{padding:6px 4px 5px}
+  .stat b{font-size:18px}
+  .stat small{margin-top:4px;font-size:6px}
+  .notes{font-size:12px;max-height:16px;line-height:16px}
+  .notes:empty{display:none}
+  .delta,.feel{font-size:7px;line-height:1.5}
+  .btn.big{min-height:44px;font-size:16px;letter-spacing:1px}
+  .controls .btn.big{margin:0 3px 5px}
+  .subctl,.subctl:empty{min-height:0;gap:4px;flex-wrap:nowrap}
+  .subctl:empty{display:none}
+  .subctl .btn{min-height:34px;font-size:8px;margin:0 2px 5px;padding:0 4px}
+  .subctl .btn.failbtn{flex:1 1 auto;min-height:34px;font-size:7px}
+  .feelbtns .btn{min-height:40px;font-size:9px}
+  .clock{font-size:7px;padding:5px 5px 4px;right:6px;top:6px}
   .floor{height:26%}
-  .sprite{width:min(54%,30vmin,140px);min-width:80px;bottom:10%}
+  .sprite{width:min(40%,26vh,150px);min-width:70px;bottom:8%}
   .fight.resting .sprite{transform:translateX(0) scale(.45);right:4px;bottom:4%}
-  .timer .num{font-size:clamp(36px,min(11vmin,10vw),60px);text-shadow:3px 3px 0 var(--red),6px 6px 0 #000}
-  .timer .lbl{margin-top:10px;font-size:8px}
+  .timer .num{font-size:clamp(34px,13vh,64px);text-shadow:3px 3px 0 var(--red),6px 6px 0 #000;transform:none}
+  .timer .lbl{margin-top:8px;font-size:8px}
   .stamp{font-size:clamp(16px,6vmin,26px)}
   .stamp.small{font-size:11px}
   .score{font-size:9px}
