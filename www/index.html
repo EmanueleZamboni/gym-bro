@@ -362,13 +362,52 @@ body.crt #crt{opacity:1}
 @keyframes punch{0%{transform:translateY(-8px) scale(1.25)}100%{transform:translateY(-8px) scale(1)}}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
 @keyframes bump{0%{transform:translateX(0)}50%{transform:translateX(6px)}100%{transform:translateX(0)}}
-/* ---------- square / landscape screens (e.g. iKKO MindOne) ----------
-   On a tall phone .side is display:contents, so the layout is exactly the vertical one.
-   When the screen is close to square or wider than tall, the stacked controls ate all
-   the height and the arena (with the rest timer) shrank to nothing: switch the fight
-   screen to two columns, arena + timer on the left, set bar, stats and buttons on the right. */
+/* ---------- square screens (e.g. iKKO MindOne, 432x496) ----------
+   One column like a tall phone, but every control is compact so the arena keeps
+   about 40% of the height. The sprite and the rest timer size to the arena itself
+   (container units), so they shrink with it instead of overflowing. */
 .side{display:contents}
-@media (min-aspect-ratio:3/4) and (max-height:820px){
+@media (min-aspect-ratio:3/4) and (max-aspect-ratio:5/4) and (max-height:820px){
+  .fight{gap:6px;padding:calc(var(--sat) + 6px) 10px calc(var(--sab) + 4px)}
+  body.nobar .fight{padding-top:6px}
+  .hud{min-height:40px;grid-template-columns:40px 1fr;gap:10px}
+  .hud .btn.sq{width:40px;min-height:40px;margin:0 0 5px}
+  .hud .btn.sq svg{width:20px;height:20px}
+  .arena{min-height:110px;container-type:size}
+  .clock{top:6px;right:6px;font-size:7px;padding:5px 5px 3px;border-width:1px}
+  .sprite{width:min(82cqh,62cqw,236px);min-width:72px;bottom:8%}
+  .fight.resting .sprite{transform:translateX(0) scale(.42)}
+  .timer .num{font-size:clamp(30px,min(34cqh,20cqw),84px);text-shadow:3px 3px 0 var(--red),6px 6px 0 #000;transform:none}
+  .timer .lbl{margin-top:min(10px,4cqh);font-size:8px}
+  .stamp{font-size:clamp(16px,14cqh,30px)}
+  .stamp.small{font-size:11px}
+  .setpill{border-width:2px;padding:2px;gap:2px}
+  .setpill i{font-size:12px;padding:7px 0 5px}
+  .stats{gap:8px}
+  .stat{padding:6px 4px 5px}
+  .stat b{font-size:22px}
+  .stat small{margin-top:4px;font-size:6px}
+  .notes{font-size:12px;max-height:30px;flex:none}
+  .delta,.feel{flex:none;font-size:7px;line-height:1.6}
+  .nudge .btn{min-height:30px;font-size:8px;margin:2px 2px 6px}
+  .controls{flex:none}
+  .btn.big{min-height:44px;font-size:16px;letter-spacing:1px;margin:3px 3px 8px}
+  .subctl,.subctl:empty{min-height:0;gap:4px;flex-wrap:nowrap}
+  .subctl:empty{display:none}
+  .subctl .btn{min-height:34px;font-size:8px;margin:2px 2px 7px;padding:0 4px}
+  .subctl .btn.failbtn{flex:1 1 auto;min-height:34px;font-size:7px}
+  .subctl .feelask{flex:1}
+  .feelask .lbl{font-size:8px;margin-bottom:6px}
+  .feelbtns .btn{min-height:40px;font-size:9px}
+  .repgrid{gap:4px}
+  .repgrid .btn{min-height:32px;font-size:11px}
+  #failCancel{width:calc(100% - 6px)!important;min-height:36px}
+}
+/* ---------- landscape screens ----------
+   Wider than tall: the stacked controls would eat all the height and the arena (with the
+   rest timer) would shrink to nothing, so the fight screen goes to two columns,
+   arena + timer on the left, set bar, stats and buttons on the right. */
+@media (min-aspect-ratio:5/4) and (max-height:820px){
   .fight{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
     gap:8px 10px;padding:calc(var(--sat) + 8px) 10px calc(var(--sab) + 8px);max-width:960px}
   .hud{grid-column:1 / -1;min-height:44px;grid-template-columns:44px 1fr;gap:10px}
