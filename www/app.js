@@ -1069,12 +1069,22 @@ let settingsRefresh = null;
 document.addEventListener('visibilitychange', () => { if (!document.hidden && settingsRefresh && $('#sNotifTest')) settingsRefresh(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (S.phase === 'rest') tick(); if (S.open) requestWake(); } });
 
+/* square screens (iKKO MindOne): hide the status bar while an exercise is open, the arena needs the height.
+   A swipe from the top still shows it for a moment. Tall phones keep their status bar. */
+const SQUARE = window.matchMedia('(min-aspect-ratio:3/4) and (max-aspect-ratio:5/4) and (max-height:820px)');
+function setNoBar(on) {
+  if (!RT) return;
+  if (on && !SQUARE.matches) on = false;
+  if (!on && !document.body.classList.contains('nobar')) return;
+  RT.fullscreen({ on }).then(() => document.body.classList.toggle('nobar', on)).catch(() => {});
+}
 async function requestWake() {
+  setNoBar(true);
   if (RT) { RT.keepAwake({ on: !!state.settings.wake }).catch(() => {}); return; }
   if (!state.settings.wake || !('wakeLock' in navigator) || S.wake) return;
   try { S.wake = await navigator.wakeLock.request('screen'); S.wake.addEventListener('release', () => { S.wake = null; }); } catch (e) { S.wake = null; }
 }
-function releaseWake() { if (RT) { RT.keepAwake({ on: false }).catch(() => {}); return; } if (S.wake) { S.wake.release().catch(() => {}); S.wake = null; } }
+function releaseWake() { setNoBar(false); if (RT) { RT.keepAwake({ on: false }).catch(() => {}); return; } if (S.wake) { S.wake.release().catch(() => {}); S.wake = null; } }
 const canNotify = () => !NATIVE && state.settings.notify && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker;
 const NTAG = 'gymbro-rest';
 const fmtSecs = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
