@@ -369,13 +369,13 @@ body.crt #crt{opacity:1}
    screen to two columns, arena + timer on the left, set bar, stats and buttons on the right. */
 .side{display:contents}
 @media (min-aspect-ratio:3/4) and (max-height:820px){
-  .fight{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
-    gap:8px 10px;padding:calc(var(--sat) + 8px) 10px calc(var(--sab) + 8px);max-width:960px}
+  /* one centred block: header, then arena and controls side by side with the same height */
+  .fight{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;align-content:center;
+    gap:10px 10px;padding:calc(var(--sat) + 8px) 12px calc(var(--sab) + 8px);max-width:760px}
   .hud{grid-column:1 / -1;min-height:44px;grid-template-columns:44px 1fr;gap:10px}
   .hud .btn.sq{width:44px;min-height:44px}
-  .arena{grid-column:1;grid-row:2;min-height:0}
-  .side{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding-bottom:4px}
-  .side::-webkit-scrollbar{display:none}
+  .arena{grid-column:1;grid-row:2;min-height:190px;max-height:calc(100vh - var(--sat) - var(--sab) - 80px)}
+  .side{grid-column:2;grid-row:2;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0;overflow:hidden}
   .setpill i{font-size:13px;padding:8px 0 6px}
   .stats{gap:6px}
   .stat{padding:7px 4px 6px}
@@ -389,11 +389,15 @@ body.crt #crt{opacity:1}
   .subctl .btn.failbtn{min-height:34px;font-size:7px}
   .feelbtns .btn{min-height:44px;font-size:9px}
   .delta,.feel{flex:none}
-  .timer .num{font-size:clamp(40px,min(15vmin,13vw),84px)}
-  .timer .lbl{margin-top:12px}
-  .sprite{width:min(70%,62vmin - 60px,236px);min-width:96px;bottom:14%}
-  .stamp{font-size:clamp(18px,7vmin,30px)}
-  .stamp.small{font-size:12px}
+  .clock{font-size:7px;padding:5px 5px 4px;right:6px;top:6px;border-width:2px}
+  .floor{height:26%}
+  .sprite{width:min(54%,30vmin,140px);min-width:80px;bottom:10%}
+  .fight.resting .sprite{transform:translateX(0) scale(.45);right:4px;bottom:4%}
+  .timer .num{font-size:clamp(36px,min(11vmin,10vw),60px);text-shadow:3px 3px 0 var(--red),6px 6px 0 #000}
+  .timer .lbl{margin-top:10px;font-size:8px}
+  .stamp{font-size:clamp(16px,6vmin,26px)}
+  .stamp.small{font-size:11px}
+  .score{font-size:9px}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
